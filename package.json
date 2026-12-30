@@ -1,0 +1,16 @@
+{
+  "name": "@sususgh/dsh-vision-neural",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Multimodal vision input, provider routing, OCR and DSH chat bridge for DaFeiYu",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "@types/node": "^22.10.2"
+  }
+}
