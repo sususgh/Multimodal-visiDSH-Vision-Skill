@@ -1,5 +1,5 @@
 import { readFile, stat } from "node:fs/promises";
-import type { ImageAttachment } from "../types.js";
+import type { ImageAttachment, ImageMime } from "../types.js";
 import type { VisionAttachmentResolver } from "../pipeline/vision-pipeline.js";
 import type { DshMessageBridge } from "./message.js";
 
@@ -13,7 +13,7 @@ export interface DshAttachmentHost {
   maxImageBytes?: number;
 }
 
-const MIME_BY_EXTENSION: Record<string, string> = {
+const MIME_BY_EXTENSION: Record<string, ImageMime> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
