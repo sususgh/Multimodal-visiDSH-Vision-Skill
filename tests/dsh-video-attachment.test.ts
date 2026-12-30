@@ -136,9 +136,10 @@ test("DSH pipeline factory wires fileHostPath, FFprobe, FFmpeg and the existing 
       requestId: "vision-request-42",
       task: "video-frames",
       result: {
-        summary: "A short clip with two sampled frames.",
-        details: ["The camera view changes."],
-        uncertainties: ["Fine motion between sampled frames is not observed."],
+        summary: "Batch 1: A short clip with two sampled frames.",
+        details: ["[Batch 1] The camera view changes."],
+        extractedText: [],
+        uncertainties: ["[Batch 1] Fine motion between sampled frames is not observed."],
         providerId: "test-provider",
         modelId: "test-vision",
       },
