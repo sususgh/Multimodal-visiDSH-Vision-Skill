@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "providers": [],
+  "defaults": {
+    "maxImageBytes": 20971520,
+    "maxImagePixels": 40000000,
+    "requestTimeoutMs": 60000,
+    "maxRetries": 2
+  },
+  "notes": [
+    "Register only providers that are actually configured.",
+    "Inject credentials through the DSH secret/configuration layer.",
+    "Do not commit API keys, access tokens, or private endpoints."
+  ]
+}
