@@ -36,6 +36,8 @@ export interface VisionRequest {
   images: ImageAttachment[];
   /** Original image/video attachment IDs, distinct from sampled video frame IDs. */
   sourceAttachmentIds?: string[];
+  mediaKind?: "image" | "video";
+  frameTimestampsSeconds?: number[];
   prompt?: string;
   locale?: string;
 }
