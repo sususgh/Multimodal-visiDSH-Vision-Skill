@@ -3,17 +3,22 @@ export type ImageMime =
   | "image/png"
   | "image/webp"
   | "image/gif"
-  | "image/bmp";
+  | "image/bmp"
+  | "image/avif"
+  | "image/tiff"
+  | "image/heic";
 
 export interface ImageAttachment {
   id: string;
   name: string;
   mimeType: ImageMime;
   sizeBytes: number;
-  /** Existing DSH attachment handle or provider-readable URI; never a guessed local path. */
+  /** Existing DSH attachment handle; never treat it as a public URL or local path. */
   source: string;
   width?: number;
   height?: number;
+  /** Populated by the DSH-owned attachment resolver immediately before provider invocation. */
+  dataUrl?: string;
 }
 
 export type VisionTask =
@@ -29,6 +34,8 @@ export interface VisionRequest {
   requestId: string;
   task: VisionTask;
   images: ImageAttachment[];
+  /** Original image/video attachment IDs, distinct from sampled video frame IDs. */
+  sourceAttachmentIds?: string[];
   prompt?: string;
   locale?: string;
 }
