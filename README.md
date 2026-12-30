@@ -44,10 +44,11 @@ npm test
 
 ### DSH 集成接口
 
-- `VisionAttachmentResolver`：把 DSH 附件 ID 解析为受控图像字节。
-- `DshMessageBridge`：把识别结果写入原有 DSH 会话消息管道。
-- `VideoFrameExtractor`：使用隔离 FFmpeg 或等价解码器抽帧，限制文件大小、时长、分辨率、帧数和资源。
-- `ModelingSkillBridge`：调用已安装 3D Skill 的真实工具/输入 schema。
+- `NodeDshAttachmentResolver`：通过宿主提供的附件 ID → 文件路径回调读取图像，并生成视觉模型 data URL；不会自行猜测附件路径。
+- `CallbackDshMessageBridge`：将结果交给宿主现有会话消息写入回调，不创建第二套聊天 API。
+- `FfmpegVideoFrameExtractor`：真实调用 FFmpeg 抽取 PNG 关键帧，保留时间戳并清理临时文件；需要宿主提供受信任的视频附件路径解析器。
+- `HttpModelingSkillBridge`：向 loopback/HTTPS 的建模参考接收端提交结构化数据。
+- 接线示例与宿主要求见 `docs/runtime-adapters.md`。
 
 ## 重要边界
 
@@ -59,4 +60,4 @@ npm test
 
 ## 项目状态
 
-当前分支加入了图片/视频统一流水线、OpenAI-compatible Provider、来源追踪、聊天桥接调用、视觉记忆可选保存和 3D Skill 参考交接，以及自动化测试。仍待在 DSH 主仓库接入真实附件/消息/解码/建模适配器，并进行 Windows 10 实机验收。
+当前分支加入了图片/视频统一流水线、OpenAI-compatible Provider、来源追踪、聊天桥接调用、视觉记忆可选保存和 3D Skill 参考交接，以及自动化测试。运行时适配器已加入，但仍待 DSH 主程序把附件服务、现有会话消息写入器和视频附件存储接入这些回调；3D Skill 接收端也需启动并由建模 worker 消费任务。尚未完成 Windows 10 实机端到端验收。
