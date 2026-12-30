@@ -8,3 +8,6 @@ export * from "./media/video.js";
 export * from "./learning/visual-memory.js";
 export * from "./modeling/visual-reference.js";
 export * from "./pipeline/vision-pipeline.js";
+export * from "./dsh-bridge/node-host-adapters.js";
+export * from "./media/ffmpeg-video-extractor.js";
+export * from "./modeling/http-modeling-bridge.js";
