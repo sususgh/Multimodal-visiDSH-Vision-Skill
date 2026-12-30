@@ -1,0 +1,26 @@
+# Runtime adapter setup
+
+The TypeScript package now includes concrete Node adapters, but the DSH host still has to pass its own trusted services into them. This is intentional: the Skill must not guess attachment paths, expose a second chat endpoint, or invent a 3D Skill protocol.
+
+## Image attachment resolution
+
+Use `NodeDshAttachmentResolver` with a callback backed by the DSH attachment service. In the MO plugin, `ctx.get('attachments', false)` is the optional host service and `imageHostPath({ attachmentId })` is the existing file-backed image locator. Only pass IDs that came from the authenticated DSH conversation attachment records.
+
+## Existing conversation delivery
+
+Use `CallbackDshMessageBridge` and bind its callback to the host's existing conversation event/message writer. The callback receives a `vision.result` envelope and must write it into the same session stream used by the current DSH chat UI. Do not POST to a second chat API. The MO repository's current `/chat` route is MO pet chat memory, not proof of a DSH main-chat write API; the host-specific publisher must be wired by the DSH integration layer.
+
+## Video keyframes
+
+Install FFmpeg on the DSH host and provide `FfmpegVideoFrameExtractor` with a trusted resolver from DSH video attachment IDs to files. The extractor caps frame count, duration and image dimensions, returns PNG data URLs, preserves timestamps, and removes temporary frame files. The current MO attachment route only serves image attachments; video upload/storage support must be added by the host before this adapter can resolve video IDs.
+
+## 3D Skill handoff
+
+Configure `HttpModelingSkillBridge` only after a DSH-3D-Engine-Skill receiver is running. It accepts HTTPS or loopback endpoints and requires a JSON response with `accepted: true` and optional `taskId`. The current DSH-3D-Engine-Skill repository has CLI and Blender script examples but no reference-ingest HTTP service yet, so do not mark modeling handoff complete until that receiver is implemented and tested.
+
+## Security
+
+- Local HTTP is allowed only on loopback; remote endpoints must use HTTPS.
+- Attachment IDs are resolved by the host, never treated as paths or URLs.
+- Do not persist images or training data unless the user explicitly enables the visual-memory policy.
+- Provider/model credentials remain in host configuration and are never written into learning records.
