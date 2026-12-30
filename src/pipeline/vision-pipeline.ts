@@ -49,11 +49,11 @@ export class VisionPipeline {
     options: { saveMemory?: boolean; sendToModeling?: boolean } = {}
   ): Promise<VisionPipelineResult> {
     if (!request.images.length) throw new Error("VISION_INPUT_EMPTY");
-    const resolved = await Promise.all(request.images.map((image) =>
-      this.options.attachmentResolver.resolveImage(image)
-    ));
-    const readyRequest: VisionRequest = { ...request, images: resolved };
-    return this.runAndDeliver(readyRequest, request.sourceAttachmentIds ?? request.images.map((image) => image.id), options);
+    return this.runAndDeliver(
+      request,
+      request.sourceAttachmentIds ?? request.images.map((image) => image.id),
+      options
+    );
   }
 
   async analyzeVideo(
@@ -66,11 +66,7 @@ export class VisionPipeline {
       maxDurationSeconds: options.maxDurationSeconds ?? 900
     });
     if (!frames.length) throw new Error("VIDEO_FRAME_EXTRACTION_EMPTY");
-    const resolvedFrames = await Promise.all(frames.map(async (frame) => ({
-      ...frame,
-      image: await this.options.attachmentResolver.resolveImage(frame.image)
-    })));
-    const frameRequest = toVideoFrameVisionRequest(request, resolvedFrames);
+    const frameRequest = toVideoFrameVisionRequest(request, frames);
     const videoRequest: VisionRequest = {
       ...frameRequest,
       sourceAttachmentIds: [request.video.id]
@@ -86,7 +82,10 @@ export class VisionPipeline {
     const batches: VisionObservation[] = [];
     for (let offset = 0; offset < request.images.length; offset += this.maxImagesPerBatch) {
       const batchIndex = Math.floor(offset / this.maxImagesPerBatch) + 1;
-      const batchImages = request.images.slice(offset, offset + this.maxImagesPerBatch);
+      const batchRefs = request.images.slice(offset, offset + this.maxImagesPerBatch);
+      const batchImages = await Promise.all(batchRefs.map((image) =>
+        this.options.attachmentResolver.resolveImage(image)
+      ));
       batches.push(await this.options.router.run({
         ...request,
         images: batchImages,
