@@ -12,11 +12,14 @@ export interface VideoPathResolver {
 
 export interface FfmpegVideoExtractorOptions {
   ffmpegPath?: string;
+  ffprobePath?: string;
   maxFrameWidth?: number;
   maxFrameHeight?: number;
   maxOutputBytesPerFrame?: number;
   /** Injectable for tests and packaged deployments. */
   run?: (command: string, args: string[]) => Promise<void>;
+  /** Injectable duration probe; production uses ffprobe when attachment metadata lacks duration. */
+  probeDuration?: (command: string, args: string[]) => Promise<number>;
 }
 
 function runProcess(command: string, args: string[]): Promise<void> {
@@ -30,12 +33,39 @@ function runProcess(command: string, args: string[]): Promise<void> {
   });
 }
 
+function probeVideoDuration(command: string, args: string[]): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => { stdout = (stdout + chunk).slice(-2000); });
+    child.stderr.on("data", (chunk: string) => { stderr = (stderr + chunk).slice(-4000); });
+    child.once("error", reject);
+    child.once("close", (code) => {
+      if (code !== 0) {
+        reject(new Error(`FFPROBE_EXIT_${code}:${stderr}`));
+        return;
+      }
+      const duration = Number(stdout.trim());
+      if (!Number.isFinite(duration) || duration <= 0) {
+        reject(new Error("FFPROBE_DURATION_INVALID"));
+        return;
+      }
+      resolve(duration);
+    });
+  });
+}
+
 /**
  * FFmpeg-backed keyframe sampler. FFmpeg must be installed separately and the
  * DSH host must provide a trusted attachment-ID-to-path resolver.
  */
 export class FfmpegVideoFrameExtractor implements VideoFrameExtractor {
   private readonly ffmpegPath: string;
+  private readonly ffprobePath: string;
+  private readonly probeDuration: (command: string, args: string[]) => Promise<number>;
   private readonly run: (command: string, args: string[]) => Promise<void>;
   private readonly maxWidth: number;
   private readonly maxHeight: number;
@@ -43,6 +73,8 @@ export class FfmpegVideoFrameExtractor implements VideoFrameExtractor {
 
   constructor(private readonly resolver: VideoPathResolver, options: FfmpegVideoExtractorOptions = {}) {
     this.ffmpegPath = options.ffmpegPath ?? "ffmpeg";
+    this.ffprobePath = options.ffprobePath ?? "ffprobe";
+    this.probeDuration = options.probeDuration ?? probeVideoDuration;
     this.run = options.run ?? runProcess;
     this.maxWidth = options.maxFrameWidth ?? 1280;
     this.maxHeight = options.maxFrameHeight ?? 1280;
@@ -56,9 +88,16 @@ export class FfmpegVideoFrameExtractor implements VideoFrameExtractor {
   }): Promise<VideoFrame[]> {
     const maxFrames = Math.max(1, Math.min(120, Math.floor(options.maxFrames)));
     const durationLimit = Math.max(1, Math.min(3600, options.maxDurationSeconds));
-    const duration = Math.min(video.durationSeconds ?? durationLimit, durationLimit);
     const path = await this.resolver.resolveVideoPath(video);
     if (!path) throw new Error(`DSH_VIDEO_ATTACHMENT_NOT_FOUND:${video.id}`);
+    const sourceDuration = Number.isFinite(video.durationSeconds) && (video.durationSeconds ?? 0) > 0
+      ? video.durationSeconds!
+      : await this.probeDuration(this.ffprobePath, [
+          "-v", "error", "-show_entries", "format=duration",
+          "-of", "default=noprint_wrappers=1:nokey=1", path
+        ]);
+    const duration = Math.min(sourceDuration, durationLimit);
+    if (!Number.isFinite(duration) || duration <= 0) throw new Error("VIDEO_DURATION_INVALID");
     const dir = await mkdtemp(join(tmpdir(), "dsh-vision-"));
     const frames: VideoFrame[] = [];
     try {
