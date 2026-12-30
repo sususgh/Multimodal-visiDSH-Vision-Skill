@@ -67,3 +67,29 @@ test("video pipeline samples frames and preserves original video attachment as s
   assert.deepEqual(sent[0]?.attachmentIds, ["video-1"]);
   assert.equal(sent[0]?.task, "video-frames");
 });
+
+test("large image collections are analyzed in bounded batches without dropping source images", async () => {
+  let calls = 0;
+  let received = 0;
+  const countingProvider: VisionProvider = {
+    ...provider,
+    async analyze(request) {
+      calls += 1;
+      received += request.images.length;
+      return observation;
+    }
+  };
+  const sent: unknown[] = [];
+  const pipeline = new VisionPipeline({
+    router: new VisionRouter({ providers: [countingProvider] }),
+    attachmentResolver: { async resolveImage(item) { return item; } },
+    dshBridge: { async publishVisionResult(message) { sent.push(message); } },
+    videoExtractor: { async extract() { return []; } } as unknown as VideoFrameExtractor,
+    maxImagesPerBatch: 4
+  });
+  const images = Array.from({ length: 10 }, (_, index) => image(`batch-${index}`));
+  await pipeline.analyzeImages({ requestId: "batch-flow", task: "compare", images });
+  assert.equal(calls, 3);
+  assert.equal(received, 10);
+  assert.equal(sent.length, 1);
+});
