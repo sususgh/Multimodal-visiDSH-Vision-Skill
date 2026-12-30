@@ -1,10 +1,10 @@
 # Runtime adapter setup
 
-The TypeScript package now includes concrete Node adapters, but the DSH host still has to pass its own trusted services into them. This is intentional: the Skill must not guess attachment paths, expose a second chat endpoint, or invent a 3D Skill protocol.
+The TypeScript package now includes concrete Node adapters and a `createDshVisionPipeline` factory. The DSH host still has to pass its trusted attachment service, router/provider, and existing-session message publisher into the factory. This is intentional: the Skill must not guess attachment paths, expose a second chat endpoint, or invent a 3D Skill protocol.
 
 ## Image attachment resolution
 
-Use `NodeDshAttachmentResolver` with a callback backed by the DSH attachment service. In the MO plugin, `ctx.get('attachments', false)` is the optional host service and `imageHostPath({ attachmentId })` is the existing file-backed image locator. Only pass IDs that came from the authenticated DSH conversation attachment records.
+Use `createDshVisionPipeline(ctx.attachments, options)` to wire the real host attachment store, image resolver, video path resolver, FFmpeg extractor, router and DSH message bridge together. The image callback must pass the complete DSH image reference (`attachmentId`, `mediaType`, `bytes`, `width`, `height`, and optional `name`) to `imageHostPath`; an ID alone is insufficient. Only pass references that came from the authenticated DSH conversation attachment records.
 
 ## Existing conversation delivery
 
