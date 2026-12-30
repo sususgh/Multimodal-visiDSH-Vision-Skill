@@ -46,7 +46,7 @@ npm test
 
 - `NodeDshAttachmentResolver`：通过宿主提供的附件 ID → 文件路径回调读取图像，并生成视觉模型 data URL；不会自行猜测附件路径。
 - `CallbackDshMessageBridge`：将结果交给宿主现有会话消息写入回调，不创建第二套聊天 API。
-- `FfmpegVideoFrameExtractor`：真实调用 FFmpeg 抽取 PNG 关键帧，保留时间戳并清理临时文件；需要宿主提供受信任的视频附件路径解析器。
+- `DshVideoPathResolver` + `FfmpegVideoFrameExtractor`：通过 DSH 的 `fileHostPath` 解析持久视频引用，缺少时长元数据时先用 FFprobe 探测，再由 FFmpeg 抽取 PNG 关键帧并保留时间戳。需要宿主提供附件服务、FFmpeg 和 FFprobe。
 - `HttpModelingSkillBridge`：向 loopback/HTTPS 的建模参考接收端提交结构化数据。
 - 接线示例与宿主要求见 `docs/runtime-adapters.md`。
 
