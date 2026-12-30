@@ -3,6 +3,8 @@ import type { VisionObservation, VisionRequest } from "../types.js";
 export interface ModelingReferencePacket {
   sourceRequestId: string;
   sourceAttachmentIds: string[];
+  sourceMediaKind: "image" | "video";
+  frameTimestampsSeconds: number[];
   visualSummary: string;
   observedFeatures: string[];
   materialAndColorNotes: string[];
