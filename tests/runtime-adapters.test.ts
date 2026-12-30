@@ -11,10 +11,10 @@ test("DSH attachment resolver converts a host-resolved image to a data URL", asy
   try {
     const file = join(dir, "reference.png");
     await writeFile(file, Buffer.from([1, 2, 3, 4]));
-    const resolver = new NodeDshAttachmentResolver({ imagePath: (id) => id === "sha256:test" ? file : undefined });
+    const resolver = new NodeDshAttachmentResolver({ imagePath: (ref) => ref.attachmentId === "sha256:test" ? file : undefined });
     const result = await resolver.resolveImage({
       id: "sha256:test", name: "reference.png", mimeType: "image/png",
-      sizeBytes: 4, source: "dsh-attachment"
+      sizeBytes: 4, width: 2, height: 2, source: "dsh-attachment"
     });
     assert.equal(result.dataUrl, "data:image/png;base64,AQIDBA==");
     assert.equal(result.sizeBytes, 4);
