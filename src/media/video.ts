@@ -52,6 +52,8 @@ export function toVideoFrameVisionRequest(
     task: "video-frames",
     images: frames.map((frame) => frame.image),
     sourceAttachmentIds: [request.video.id],
+    mediaKind: "video",
+    frameTimestampsSeconds: frames.map((frame) => frame.timestampSeconds),
     prompt: [
       request.prompt ?? "Summarize the video by analyzing its sampled frames.",
       "Preserve frame timestamps and distinguish observed events from inferred motion.",
