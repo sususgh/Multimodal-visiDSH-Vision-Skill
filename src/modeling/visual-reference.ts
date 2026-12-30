@@ -3,6 +3,8 @@ import type { VisionObservation, VisionRequest } from "../types.js";
 export interface ModelingReferencePacket {
   sourceRequestId: string;
   sourceAttachmentIds: string[];
+  sourceMediaKind: "image" | "video";
+  frameTimestampsSeconds: number[];
   visualSummary: string;
   observedFeatures: string[];
   materialAndColorNotes: string[];
@@ -19,7 +21,9 @@ export function createModelingReferencePacket(
 ): ModelingReferencePacket {
   return {
     sourceRequestId: request.requestId,
-    sourceAttachmentIds: request.images.map((image) => image.id),
+    sourceAttachmentIds: request.sourceAttachmentIds ?? request.images.map((image) => image.id),
+    sourceMediaKind: request.mediaKind ?? "image",
+    frameTimestampsSeconds: request.frameTimestampsSeconds ?? [],
     visualSummary: observation.summary,
     observedFeatures: observation.details,
     materialAndColorNotes: observation.details.filter((item) =>

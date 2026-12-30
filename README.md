@@ -1,71 +1,64 @@
 # 大肥鱼多模态视觉神经（DSH Vision Skill）
 
-独立的 DSH Skill：为大肥鱼补上图片输入、视觉模型路由、图像理解、OCR、多图比较与视频帧分析能力。
+独立 DSH Skill：统一处理图片、视频关键帧和多视角三维模型参考，并把结构化视觉成果交给 DSH 原聊天通道与 3D 建模 Skill。
 
-> 当前版本是可集成的视觉接入层与适配框架。它不会凭空让纯文本模型获得视觉能力；必须配置兼容的视觉模型或视觉服务，未配置时会明确报告原因。
+> 当前分支已加入可执行的流水线编排与 OpenAI-compatible 视觉 Provider 适配器。真正运行仍需 DSH 主程序提供附件解析、现有消息桥接、隔离视频解码器和 3D Skill 调用适配器；没有这些真实适配器时不会伪称端到端已接通。
 
-## 核心能力
+## 能力
 
-- 图片输入与格式/大小校验：JPEG、PNG、WEBP、GIF、BMP（由适配器声明具体支持范围）。
-- 视觉能力探测：检测当前模型是否支持图像输入。
-- 智能路由：优先使用当前会话视觉模型；否则选择已配置且能力匹配的视觉后端。
-- 图像理解：场景、物体、结构、颜色、材质等分析（由视觉后端执行）。
-- OCR：通过可插拔 OCR 提供商识别文字与版面。
-- 多图分析：比较差异、共同点及前后关系。
-- 视频输入：定义安全抽帧接口，保留时间戳并分析关键帧、动作线索与场景变化。
-- 视觉记忆：在用户明确开启后保存带来源和不确定性的视觉知识候选。
-- 3D 建模交接：输出结构、比例、材质、纹理和缺失视角，供 3D Skill 精细化建模。
-- DSH 聊天桥接：将结构化结果交回 DSH 现有消息通道，不另建聊天 API。
-- 3D 建模协作：输出供 DSH-3D-Engine-Skill / BlenderDA 使用的建模需求，不把视觉分析误报为已生成模型。
+- 图片：JPEG、PNG、WEBP、GIF、BMP、AVIF、TIFF、HEIC（实际解码与模型支持范围由部署适配器决定）。
+- 视频：MP4、WebM、MOV/QuickTime、Matroska、MPEG、OGG、AVI、3GP、M4V 等常见容器；必须由隔离解码器确认实际编码兼容性。
+- 多模态分析：物体、场景、OCR、比较、模型外观、几何结构、部件、比例、材质、颜色、纹理和遮挡。
+- 视频理解：抽取多个关键帧，保留时间戳，分析动作线索、视角变化和场景变化。
+- 视觉学习记录：在用户明确同意且策略开启时保存带来源的待审核记录。
+- 3D Skill 联动：生成结构化建模参考包，并通过适配器提交给真实建模 Skill。
+- DSH 聊天回传：通过 `DshMessageBridge` 写回 DSH 现有会话，不另建聊天 API。
+- OpenAI-compatible Provider：可连接本地或远端视觉模型；远端必须 HTTPS，本地 HTTP 仅允许 loopback。
 
-## 架构
+## 流水线
 
 ```
-DSH Chat / Image Upload
-        |
-   Vision Input
-        |
- Validation & Normalization
-        |
- Capability Detector
-        |
-   Vision Router ------> Configured Vision Provider
-        |                         |
-        |                    OCR Provider
-        |                         |
-        +------ Analysis Result <-+
-                     |
-             DSH Existing Bridge
-                     |
-             Chat / 3D Skill
+DSH 图片/视频附件
+  -> DSH 附件解析器
+  -> 图片校验 / 视频隔离抽帧
+  -> 视觉模型路由与分析
+  -> DSH 原聊天通道回传
+  -> (可选) 视觉记忆待审核
+  -> (可选) 3D Skill 建模参考交接
+  -> 模型对照与迭代（由 3D Skill 实现）
 ```
 
 ## 快速开始
 
-需要 Node.js 18+。
+需要 Node.js 20+。
 
 ```bash
 npm install
-npm test
 npm run typecheck
+npm test
 ```
 
-视觉服务通过实现 `VisionProvider` 接口接入。服务地址、模型名称和密钥应通过 DSH 安全配置/环境变量注入，不要提交密钥到仓库。
+### 视觉模型配置
 
-## 能力边界与安全
+实现时传入 `OpenAICompatibleVisionProvider` 的完整 Chat Completions endpoint、模型 ID 和安全配置中读取的 API key。不要把密钥写入仓库。图片必须由 DSH 的 `VisionAttachmentResolver` 从受控附件存储读取并转换为 base64 data URL；Provider 不会抓取任意 source URL。
 
-- 纯文本模型不支持图片时，不能直接读取图片内容。
-- 未配置视觉后端时返回 `VISION_PROVIDER_UNAVAILABLE`，不会编造识别结果。
-- 文件校验不等于恶意文件扫描；生产环境应增加隔离、超时、资源上限与内容安全检查。
-- 人物身份识别不属于本 Skill 的目标；可以描述可见外观、姿态、服饰和场景，但不推断身份。
-- 模型及 OCR 引擎的许可证由各自上游决定，部署前必须逐项核对。
+### DSH 集成接口
 
-## 图片/视频到 3D 与学习
+- `createDshVisionPipeline`：一键把 DSH 附件服务、视觉路由、视频解码器、现有会话消息桥接和可选建模桥接装配成可执行流水线。
+- `NodeDshAttachmentResolver`：通过宿主提供的附件 ID → 文件路径回调读取图像，并生成视觉模型 data URL；不会自行猜测附件路径。
+- `CallbackDshMessageBridge`：将结果交给宿主现有会话消息写入回调，不创建第二套聊天 API。
+- `DshVideoPathResolver` + `FfmpegVideoFrameExtractor`：通过 DSH 的 `fileHostPath` 解析持久视频引用，缺少时长元数据时先用 FFprobe 探测，再由 FFmpeg 抽取 PNG 关键帧并保留时间戳。需要宿主提供附件服务、FFmpeg 和 FFprobe。
+- `HttpModelingSkillBridge`：向 loopback/HTTPS 的建模参考接收端提交结构化数据。
+- 接线示例与宿主要求见 `docs/runtime-adapters.md`。
 
-图片和视频帧的结构化观察可以交给 DSH-3D-Engine-Skill，作为多视角建模、材质细化和模型对照迭代的参考。视频抽帧需要由沙箱化解码器实现；当前仓库提供接口，不代表已集成 FFmpeg 或完成视频解码。
+## 重要边界
 
-视觉记忆默认关闭。用户授权后可保存带来源的检索记录；进入训练集或更新模型权重仍需独立质量审核与训练流程。保存图片不等于模型已经完成训练。
+- “支持常见图片/视频”不等于任意编码、任意大小都能无条件解码；不支持的输入应清楚报错。
+- 大批量素材采用分批处理；视频采用关键帧采样，不把全部帧无上限塞入模型上下文。
+- 单张图无法可靠恢复被遮挡的背面或真实尺寸；多视角与尺度参照会显著改善建模。
+- 视觉记忆不是模型训练。记忆默认关闭；训练集收录和权重更新需要单独授权、审核与训练流程。
+- 不推断图片中人物身份；仅描述可见内容。
 
 ## 项目状态
 
-初始骨架已建立：接口、路由、输入校验、桥接协议与基础测试。具体视觉模型适配器、DSH 客户端事件接线和 Windows 10 真实环境验收仍需在目标 DSH 版本中完成。
+当前分支加入了图片/视频统一流水线、OpenAI-compatible Provider、来源追踪、聊天桥接调用、视觉记忆可选保存和 3D Skill 参考交接，以及自动化测试。运行时适配器已加入，但仍待 DSH 主程序把附件服务、现有会话消息写入器和视频附件存储接入这些回调；3D Skill 接收端也需启动并由建模 worker 消费任务。尚未完成 Windows 10 实机端到端验收。

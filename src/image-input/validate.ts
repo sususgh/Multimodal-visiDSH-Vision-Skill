@@ -7,7 +7,8 @@ export interface ImageValidationOptions {
 }
 
 const DEFAULT_MIMES: readonly ImageMime[] = [
-  "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp"
+  "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp",
+  "image/avif", "image/tiff", "image/heic"
 ];
 
 export function validateImageAttachment(

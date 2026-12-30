@@ -37,7 +37,7 @@ export async function saveVisualMemory(
 
   const record: VisualMemoryRecord = {
     id,
-    sourceAttachmentIds: request.images.map((image) => image.id),
+    sourceAttachmentIds: request.sourceAttachmentIds ?? request.images.map((image) => image.id),
     sourceRequestId: request.requestId,
     createdAt: new Date().toISOString(),
     task: request.task,

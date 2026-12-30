@@ -1,10 +1,15 @@
 export * from "./types.js";
 export * from "./image-input/validate.js";
 export * from "./vision-router/router.js";
-export * from "./dsh-bridge/message.js";
-
 export * from "./vision-router/provider-config.js";
-
+export * from "./vision-router/openai-compatible-provider.js";
+export * from "./dsh-bridge/message.js";
 export * from "./media/video.js";
 export * from "./learning/visual-memory.js";
 export * from "./modeling/visual-reference.js";
+export * from "./pipeline/vision-pipeline.js";
+export * from "./dsh-bridge/node-host-adapters.js";
+export * from "./media/ffmpeg-video-extractor.js";
+export * from "./modeling/http-modeling-bridge.js";
+export * from "./media/dsh-video-attachment.js";
+export * from "./dsh-bridge/create-dsh-vision-pipeline.js";
