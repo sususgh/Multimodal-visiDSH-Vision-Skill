@@ -8,8 +8,18 @@ import type { DshMessageBridge } from "./message.js";
  * The host supplies a trusted resolver (for example attachments.imageHostPath);
  * this module never turns a user-provided URL or path into a filesystem read.
  */
+export interface DshImageAttachmentRef {
+  attachmentId: string;
+  mediaType: ImageMime;
+  bytes: number;
+  width: number;
+  height: number;
+  name?: string;
+}
+
 export interface DshAttachmentHost {
-  imagePath(attachmentId: string): Promise<string | undefined> | string | undefined;
+  /** Mirrors the DSH attachment service's imageHostPath(ref) contract. */
+  imagePath(ref: DshImageAttachmentRef): Promise<string | undefined> | string | undefined;
   maxImageBytes?: number;
 }
 
@@ -33,10 +43,18 @@ export class NodeDshAttachmentResolver implements VisionAttachmentResolver {
   async resolveImage(image: ImageAttachment): Promise<ImageAttachment> {
     // Video keyframes are already materialized as in-memory PNG data URLs by FFmpeg.
     if (image.dataUrl) return image;
-    const path = await this.host.imagePath(image.id);
+    if (!image.width || !image.height) throw new Error(`DSH_ATTACHMENT_DIMENSIONS_MISSING:${image.id}`);
+    const path = await this.host.imagePath({
+      attachmentId: image.id,
+      mediaType: image.mimeType,
+      bytes: image.sizeBytes,
+      width: image.width,
+      height: image.height,
+      name: image.name
+    });
     if (!path) throw new Error(`DSH_ATTACHMENT_NOT_FOUND:${image.id}`);
     const info = await stat(path);
-    if (!info.isFile() || info.size <= 0) throw new Error(`DSH_ATTACHMENT_NOT_READABLE:${image.id}`);
+    if (!info.isFile() || info.size !== image.sizeBytes) throw new Error(`DSH_ATTACHMENT_NOT_READABLE:${image.id}`);
     if (this.host.maxImageBytes !== undefined && info.size > this.host.maxImageBytes) {
       throw new Error(`DSH_ATTACHMENT_TOO_LARGE:${image.id}`);
     }
