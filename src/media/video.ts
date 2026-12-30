@@ -1,11 +1,23 @@
 import type { ImageAttachment, VisionRequest } from "../types.js";
 
+export type VideoMime =
+  | "video/mp4"
+  | "video/webm"
+  | "video/quicktime"
+  | "video/x-matroska"
+  | "video/mpeg"
+  | "video/ogg"
+  | "video/x-msvideo"
+  | "video/3gpp"
+  | "video/x-m4v";
+
 export interface VideoAttachment {
   id: string;
   name: string;
-  mimeType: "video/mp4" | "video/webm" | "video/quicktime" | "video/x-matroska";
+  mimeType: VideoMime;
   sizeBytes: number;
   durationSeconds?: number;
+  /** DSH attachment handle, not a path or arbitrary URL. */
   source: string;
 }
 
@@ -16,7 +28,7 @@ export interface VideoFrame {
 }
 
 export interface VideoFrameExtractor {
-  /** Implement with a sandboxed decoder such as FFmpeg; enforce duration, size and frame-count limits. */
+  /** Implement with a sandboxed decoder; enforce duration, resolution, size and frame-count limits. */
   extract(video: VideoAttachment, options: {
     maxFrames: number;
     samplingIntervalSeconds?: number;
@@ -39,11 +51,12 @@ export function toVideoFrameVisionRequest(
     requestId: request.requestId,
     task: "video-frames",
     images: frames.map((frame) => frame.image),
+    sourceAttachmentIds: [request.video.id],
     prompt: [
       request.prompt ?? "Summarize the video by analyzing its sampled frames.",
       "Preserve frame timestamps and distinguish observed events from inferred motion.",
       ...frames.map((frame) => `Frame ${frame.index} at ${frame.timestampSeconds.toFixed(2)}s`)
-    ].join("\\n"),
+    ].join("\n"),
     locale: "zh-CN"
   };
 }
