@@ -44,6 +44,7 @@ npm test
 
 ### DSH 集成接口
 
+- `createDshVisionPipeline`：一键把 DSH 附件服务、视觉路由、视频解码器、现有会话消息桥接和可选建模桥接装配成可执行流水线。
 - `NodeDshAttachmentResolver`：通过宿主提供的附件 ID → 文件路径回调读取图像，并生成视觉模型 data URL；不会自行猜测附件路径。
 - `CallbackDshMessageBridge`：将结果交给宿主现有会话消息写入回调，不创建第二套聊天 API。
 - `DshVideoPathResolver` + `FfmpegVideoFrameExtractor`：通过 DSH 的 `fileHostPath` 解析持久视频引用，缺少时长元数据时先用 FFprobe 探测，再由 FFmpeg 抽取 PNG 关键帧并保留时间戳。需要宿主提供附件服务、FFmpeg 和 FFprobe。
