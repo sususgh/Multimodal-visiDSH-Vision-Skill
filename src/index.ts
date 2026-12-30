@@ -12,3 +12,4 @@ export * from "./dsh-bridge/node-host-adapters.js";
 export * from "./media/ffmpeg-video-extractor.js";
 export * from "./modeling/http-modeling-bridge.js";
 export * from "./media/dsh-video-attachment.js";
+export * from "./dsh-bridge/create-dsh-vision-pipeline.js";
