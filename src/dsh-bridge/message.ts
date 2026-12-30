@@ -7,6 +7,7 @@ export interface DshMessageBridge {
     requestId: string;
     task: VisionRequest["task"];
     result: VisionObservation;
+    /** Original user attachments, not transient extracted video-frame IDs. */
     attachmentIds: string[];
   }): Promise<void>;
 }
@@ -21,6 +22,6 @@ export async function forwardVisionResult(
     requestId: request.requestId,
     task: request.task,
     result,
-    attachmentIds: request.images.map((image) => image.id)
+    attachmentIds: request.sourceAttachmentIds ?? request.images.map((image) => image.id)
   });
 }
