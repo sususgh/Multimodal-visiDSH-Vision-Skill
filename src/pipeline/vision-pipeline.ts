@@ -23,6 +23,8 @@ export interface VisionPipelineOptions {
   learningPolicy?: VisualLearningPolicy;
   modelingBridge?: ModelingSkillBridge;
   createId?: () => string;
+  /** Per-provider request batch size; total user images are not capped by this setting. */
+  maxImagesPerBatch?: number;
 }
 
 export interface VisionPipelineResult {
@@ -35,9 +37,11 @@ export interface VisionPipelineResult {
 
 export class VisionPipeline {
   private readonly createId: () => string;
+  private readonly maxImagesPerBatch: number;
 
   constructor(private readonly options: VisionPipelineOptions) {
     this.createId = options.createId ?? (() => crypto.randomUUID());
+    this.maxImagesPerBatch = Math.max(1, Math.floor(options.maxImagesPerBatch ?? 8));
   }
 
   async analyzeImages(
@@ -79,7 +83,28 @@ export class VisionPipeline {
     sourceAttachmentIds: string[],
     options: { saveMemory?: boolean; sendToModeling?: boolean }
   ): Promise<VisionPipelineResult> {
-    const observation = await this.options.router.run(request);
+    const batches: VisionObservation[] = [];
+    for (let offset = 0; offset < request.images.length; offset += this.maxImagesPerBatch) {
+      const batchIndex = Math.floor(offset / this.maxImagesPerBatch) + 1;
+      const batchImages = request.images.slice(offset, offset + this.maxImagesPerBatch);
+      batches.push(await this.options.router.run({
+        ...request,
+        images: batchImages,
+        prompt: [
+          request.prompt ?? "",
+          `Image batch ${batchIndex}; this is one part of a larger user submission.`,
+          "Analyze this batch independently and preserve distinguishing details."
+        ].filter(Boolean).join("\\n")
+      }));
+    }
+    const observation: VisionObservation = {
+      summary: batches.map((item, index) => `Batch ${index + 1}: ${item.summary}`).join("\\n"),
+      details: batches.flatMap((item, index) => item.details.map((detail) => `[Batch ${index + 1}] ${detail}`)),
+      extractedText: batches.flatMap((item) => item.extractedText ?? []),
+      uncertainties: batches.flatMap((item, index) => item.uncertainties.map((note) => `[Batch ${index + 1}] ${note}`)),
+      providerId: [...new Set(batches.map((item) => item.providerId))].join(","),
+      modelId: [...new Set(batches.map((item) => item.modelId))].join(",")
+    };
     const deliveryRequest = { ...request, sourceAttachmentIds };
     await forwardVisionResult(this.options.dshBridge, deliveryRequest, observation);
 
