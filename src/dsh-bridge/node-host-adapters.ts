@@ -31,6 +31,8 @@ export class NodeDshAttachmentResolver implements VisionAttachmentResolver {
   constructor(private readonly host: DshAttachmentHost) {}
 
   async resolveImage(image: ImageAttachment): Promise<ImageAttachment> {
+    // Video keyframes are already materialized as in-memory PNG data URLs by FFmpeg.
+    if (image.dataUrl) return image;
     const path = await this.host.imagePath(image.id);
     if (!path) throw new Error(`DSH_ATTACHMENT_NOT_FOUND:${image.id}`);
     const info = await stat(path);
