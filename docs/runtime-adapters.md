@@ -12,7 +12,7 @@ Use `CallbackDshMessageBridge` and bind its callback to the host's existing conv
 
 ## Video keyframes
 
-Install FFmpeg on the DSH host and provide `FfmpegVideoFrameExtractor` with a trusted resolver from DSH video attachment IDs to files. The extractor caps frame count, duration and image dimensions, returns PNG data URLs, preserves timestamps, and removes temporary frame files. The current MO attachment route only serves image attachments; video upload/storage support must be added by the host before this adapter can resolve video IDs.
+Install FFmpeg and FFprobe on the DSH host. Convert a durable DSH generic file reference with `toDshVideoAttachment({ attachmentId, name, bytes })`, then construct `DshVideoPathResolver` from the DSH attachment service's `fileHostPath` method and pass it to `FfmpegVideoFrameExtractor`. The resolver checks the durable reference and actual file size; it never accepts a user path or URL. If duration metadata is absent, the extractor calls FFprobe before choosing sample timestamps. It caps frame count, duration and image dimensions, returns PNG data URLs, preserves timestamps, and removes temporary frame files.
 
 ## 3D Skill handoff
 
